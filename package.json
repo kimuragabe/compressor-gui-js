@@ -1,0 +1,20 @@
+{
+  "name": "analog-compressor-gui",
+  "version": "1.0.0",
+  "description": "Professional analog-style compressor GUI for Cmajor plugins",
+  "main": "src/CompressorGUI.js",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "dev": "python3 -m http.server 8080"
+  },
+  "keywords": [
+    "compressor",
+    "audio",
+    "gui",
+    "analog",
+    "vintage",
+    "cmajor"
+  ],
+  "author": "",
+  "license": "MIT"
+}

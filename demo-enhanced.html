@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enhanced Analog Compressor GUI Demo</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
+      font-family: Arial, sans-serif;
+      color: #ccc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    h1 {
+      color: #00ff88;
+      margin-bottom: 10px;
+      text-shadow: 0 0 20px rgba(0, 255, 136, 0.6);
+      font-size: 42px;
+    }
+
+    .subtitle {
+      color: #888;
+      margin-bottom: 20px;
+      font-size: 16px;
+    }
+
+    .version-selector {
+      background: rgba(0, 255, 136, 0.1);
+      border: 2px solid #00ff88;
+      padding: 15px 25px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      display: flex;
+      gap: 15px;
+      align-items: center;
+    }
+
+    .version-selector label {
+      color: #00ff88;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      padding: 8px 15px;
+      border-radius: 5px;
+      transition: all 0.3s;
+    }
+
+    .version-selector input[type="radio"] {
+      cursor: pointer;
+      width: 18px;
+      height: 18px;
+    }
+
+    .version-selector label:hover {
+      background: rgba(0, 255, 136, 0.2);
+    }
+
+    .info {
+      background: rgba(0, 0, 0, 0.5);
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 25px;
+      max-width: 900px;
+      border: 1px solid #333;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .info h3 {
+      margin-top: 0;
+      color: #00ff88;
+      font-size: 20px;
+    }
+
+    .info ul {
+      margin: 10px 0;
+      padding-left: 25px;
+    }
+
+    .info li {
+      margin: 8px 0;
+      line-height: 1.6;
+    }
+
+    .feature-badge {
+      display: inline-block;
+      background: rgba(0, 255, 136, 0.2);
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-size: 11px;
+      color: #00ff88;
+      margin-left: 5px;
+    }
+
+    #compressor-container {
+      background: #000;
+      border-radius: 12px;
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.9);
+      padding: 12px;
+      margin-bottom: 25px;
+      border: 2px solid #222;
+    }
+
+    .controls {
+      background: rgba(0, 0, 0, 0.5);
+      padding: 25px;
+      border-radius: 10px;
+      max-width: 900px;
+      border: 1px solid #333;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .controls h3 {
+      margin-top: 0;
+      color: #00ff88;
+      font-size: 20px;
+      margin-bottom: 15px;
+    }
+
+    .control-row {
+      display: flex;
+      gap: 15px;
+      margin: 15px 0;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: linear-gradient(180deg, #3a3a3a 0%, #1a1a1a 100%);
+      color: #00ff88;
+      border: 2px solid #00ff88;
+      padding: 12px 24px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 14px;
+      transition: all 0.2s;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    button:hover {
+      background: linear-gradient(180deg, #4a4a4a 0%, #2a2a2a 100%);
+      box-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .console {
+      background: #000;
+      color: #00ff88;
+      font-family: 'Courier New', monospace;
+      padding: 20px;
+      border-radius: 6px;
+      max-height: 250px;
+      overflow-y: auto;
+      font-size: 13px;
+      border: 2px solid #00ff88;
+      box-shadow: inset 0 0 20px rgba(0, 255, 136, 0.1);
+    }
+
+    .console-line {
+      margin: 3px 0;
+      opacity: 0.9;
+    }
+
+    .console-line.parameter {
+      color: #ffaa00;
+      font-weight: bold;
+    }
+
+    code {
+      background: rgba(0, 255, 136, 0.15);
+      padding: 3px 8px;
+      border-radius: 4px;
+      color: #00ff88;
+      font-size: 12px;
+    }
+
+    /* Scrollbar styling */
+    .console::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .console::-webkit-scrollbar-track {
+      background: #0a0a0a;
+    }
+
+    .console::-webkit-scrollbar-thumb {
+      background: #00ff88;
+      border-radius: 4px;
+    }
+
+    .console::-webkit-scrollbar-thumb:hover {
+      background: #00cc70;
+    }
+  </style>
+</head>
+<body>
+  <h1>✨ Enhanced Analog Compressor GUI</h1>
+  <div class="subtitle">Professional-Grade Hardware-Style Interface</div>
+
+  <div class="version-selector">
+    <strong style="color: #fff;">Choose Version:</strong>
+    <label>
+      <input type="radio" name="version" value="standard" checked>
+      Standard (Clean & Modern)
+    </label>
+    <label>
+      <input type="radio" name="version" value="enhanced">
+      Enhanced (Premium Details) <span class="feature-badge">NEW</span>
+    </label>
+  </div>
+
+  <div class="info">
+    <h3>✨ Enhanced Features</h3>
+    <ul>
+      <li><strong>Wood Panel Frame</strong> - Realistic woodgrain texture for authentic vintage look</li>
+      <li><strong>Mounting Screws</strong> - Detailed screw fixtures with shadows and highlights</li>
+      <li><strong>Brushed Aluminum</strong> - Professional metallic finish with directional texture</li>
+      <li><strong>Chrome Bezels</strong> - Shiny metallic rings around knobs for premium feel</li>
+      <li><strong>Knob Grips</strong> - Tactile groove patterns on all rotary controls</li>
+      <li><strong>LED Glow Effects</strong> - Realistic illumination on indicators and meters</li>
+      <li><strong>Inset Panels</strong> - Recessed sections with proper depth and shadows</li>
+      <li><strong>Model Branding</strong> - Professional logo plate with embossed details</li>
+    </ul>
+
+    <h3>🎛️ Interaction Features</h3>
+    <ul>
+      <li><strong>Drag vertically</strong> on knobs to adjust values smoothly</li>
+      <li><strong>Mouse wheel</strong> over knobs for precise fine-tuning</li>
+      <li><strong>Double-click</strong> any knob to instantly reset to default value</li>
+      <li><strong>Realistic ballistics</strong> - VU meters respond like real analog hardware</li>
+      <li><strong>Peak hold</strong> - Meters display and hold peak levels</li>
+      <li><strong>Touch support</strong> - Full mobile and tablet compatibility</li>
+    </ul>
+  </div>
+
+  <div id="compressor-container"></div>
+
+  <div class="controls">
+    <h3>🎚️ Demo Controls</h3>
+
+    <div class="control-row">
+      <button onclick="simulateAudio()">▶️ Simulate Audio</button>
+      <button onclick="stopSimulation()">⏹️ Stop</button>
+      <button onclick="resetAllParameters()">🔄 Reset All</button>
+    </div>
+
+    <div class="control-row">
+      <button onclick="presetGentle()">Gentle</button>
+      <button onclick="presetMedium()">Medium</button>
+      <button onclick="presetHeavy()">Heavy</button>
+      <button onclick="presetLimiter()">Limiter</button>
+      <button onclick="presetVocal()">Vocal</button>
+      <button onclick="presetBus()">Bus Glue</button>
+    </div>
+
+    <h3>📊 Console Output</h3>
+    <div class="console" id="console">
+      <div class="console-line">████ ANALOG COMPRESSOR v1.0 ████</div>
+      <div class="console-line">System initialized. Ready for input.</div>
+      <div class="console-line">Awaiting parameter changes...</div>
+    </div>
+  </div>
+
+  <script src="src/CompressorGUI.js"></script>
+  <script src="src/CompressorGUI-Enhanced.js"></script>
+  <script>
+    let compressor;
+    let simulationInterval = null;
+    let currentVersion = 'standard';
+
+    // Initialize compressor
+    function init() {
+      const CompressorClass = currentVersion === 'enhanced'
+        ? AnalogCompressorEnhanced
+        : AnalogCompressor;
+
+      compressor = new CompressorClass({
+        container: document.getElementById('compressor-container'),
+        width: 900,
+        height: 650,
+        onParameterChange: (param, value) => {
+          logToConsole(`Parameter: ${param} = ${formatValue(param, value)}`, 'parameter');
+        }
+      });
+
+      logToConsole(`${currentVersion === 'enhanced' ? 'Enhanced' : 'Standard'} GUI loaded successfully!`);
+    }
+
+    // Version switching
+    document.querySelectorAll('input[name="version"]').forEach(radio => {
+      radio.addEventListener('change', (e) => {
+        currentVersion = e.target.value;
+        stopSimulation();
+
+        if (compressor) {
+          compressor.destroy();
+        }
+
+        document.getElementById('compressor-container').innerHTML = '';
+        logToConsole(`Switching to ${currentVersion} version...`);
+
+        setTimeout(() => {
+          init();
+        }, 100);
+      });
+    });
+
+    function formatValue(param, value) {
+      const params = compressor.parameters;
+      if (params[param]) {
+        const p = params[param];
+        if (p.unit === ':1') {
+          return `${value.toFixed(1)}:1`;
+        } else if (p.curve === 'log') {
+          return `${value.toFixed(1)}${p.unit}`;
+        } else {
+          return `${value >= 0 ? '+' : ''}${value.toFixed(1)}${p.unit}`;
+        }
+      }
+      return value;
+    }
+
+    function logToConsole(message, className = '') {
+      const consoleEl = document.getElementById('console');
+      const line = document.createElement('div');
+      line.className = 'console-line ' + className;
+      const time = new Date().toLocaleTimeString();
+      line.textContent = `[${time}] ${message}`;
+      consoleEl.appendChild(line);
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+
+      while (consoleEl.children.length > 100) {
+        consoleEl.removeChild(consoleEl.firstChild);
+      }
+    }
+
+    function simulateAudio() {
+      if (simulationInterval) {
+        stopSimulation();
+      }
+
+      logToConsole('▶ Audio simulation started');
+
+      let phase = 0;
+      simulationInterval = setInterval(() => {
+        phase += 0.1;
+
+        const inputLevel = -20 + Math.sin(phase) * 15 + Math.random() * 5;
+        const threshold = compressor.getParameter('threshold');
+        const ratio = compressor.getParameter('ratio');
+        const outputGain = compressor.getParameter('outputGain');
+
+        let gainReduction = 0;
+        let outputLevel = inputLevel;
+
+        if (inputLevel > threshold) {
+          const overshoot = inputLevel - threshold;
+          gainReduction = overshoot * (1 - 1/ratio);
+          outputLevel = inputLevel - gainReduction + outputGain;
+        } else {
+          outputLevel = inputLevel + outputGain;
+        }
+
+        compressor.updateMeters({
+          inputLevel: inputLevel,
+          outputLevel: outputLevel,
+          gainReduction: gainReduction
+        });
+      }, 50);
+    }
+
+    function stopSimulation() {
+      if (simulationInterval) {
+        clearInterval(simulationInterval);
+        simulationInterval = null;
+        logToConsole('⏹ Simulation stopped');
+      }
+    }
+
+    function resetAllParameters() {
+      for (const paramName in compressor.parameters) {
+        const param = compressor.parameters[paramName];
+        compressor.setParameter(paramName, param.default);
+      }
+      logToConsole('🔄 Parameters reset to factory defaults');
+    }
+
+    // Presets
+    function presetGentle() {
+      compressor.setParameter('threshold', -20);
+      compressor.setParameter('ratio', 2);
+      compressor.setParameter('attack', 10);
+      compressor.setParameter('release', 100);
+      compressor.setParameter('outputGain', 0);
+      logToConsole('📝 Preset: Gentle (2:1 ratio, transparent)');
+    }
+
+    function presetMedium() {
+      compressor.setParameter('threshold', -15);
+      compressor.setParameter('ratio', 4);
+      compressor.setParameter('attack', 5);
+      compressor.setParameter('release', 80);
+      compressor.setParameter('outputGain', 3);
+      logToConsole('📝 Preset: Medium (4:1 ratio, balanced)');
+    }
+
+    function presetHeavy() {
+      compressor.setParameter('threshold', -25);
+      compressor.setParameter('ratio', 8);
+      compressor.setParameter('attack', 1);
+      compressor.setParameter('release', 50);
+      compressor.setParameter('outputGain', 6);
+      logToConsole('📝 Preset: Heavy (8:1 ratio, aggressive)');
+    }
+
+    function presetLimiter() {
+      compressor.setParameter('threshold', -5);
+      compressor.setParameter('ratio', 20);
+      compressor.setParameter('attack', 0.1);
+      compressor.setParameter('release', 100);
+      compressor.setParameter('outputGain', 0);
+      logToConsole('📝 Preset: Limiter (20:1, brick wall)');
+    }
+
+    function presetVocal() {
+      compressor.setParameter('threshold', -18);
+      compressor.setParameter('ratio', 3);
+      compressor.setParameter('attack', 8);
+      compressor.setParameter('release', 120);
+      compressor.setParameter('outputGain', 4);
+      logToConsole('📝 Preset: Vocal (3:1, smooth control)');
+    }
+
+    function presetBus() {
+      compressor.setParameter('threshold', -12);
+      compressor.setParameter('ratio', 2.5);
+      compressor.setParameter('attack', 15);
+      compressor.setParameter('release', 150);
+      compressor.setParameter('outputGain', 2);
+      compressor.setParameter('mix', 70);
+      logToConsole('📝 Preset: Bus Glue (parallel compression)');
+    }
+
+    // Initialize on load
+    window.addEventListener('load', init);
+
+    window.addEventListener('beforeunload', () => {
+      stopSimulation();
+      if (compressor) {
+        compressor.destroy();
+      }
+    });
+  </script>
+</body>
+</html>

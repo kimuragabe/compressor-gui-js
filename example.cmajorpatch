@@ -1,0 +1,19 @@
+{
+  "CmajorVersion": 1,
+  "ID": "com.example.analog-compressor",
+  "version": "1.0.0",
+  "name": "Analog Compressor",
+  "description": "Professional analog-style dynamics processor with realistic GUI",
+  "category": "effect",
+  "manufacturer": "Example Audio",
+  "isInstrument": false,
+
+  "source": "example-compressor.cmajor",
+
+  "view": {
+    "src": "demo.html",
+    "width": 920,
+    "height": 670,
+    "resizable": false
+  }
+}

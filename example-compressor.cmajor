@@ -1,0 +1,177 @@
+/**
+ * Example Cmajor Compressor Patch
+ *
+ * This is a reference implementation showing how to structure
+ * a Cmajor compressor to work with the Analog Compressor GUI.
+ */
+
+namespace CompressorProcessor
+{
+    // Input/output endpoints
+    input stream float audioIn;
+    output stream float audioOut;
+
+    // Parameter endpoints (these should match the GUI parameter names)
+    input event float inputGain    [[ min: -20, max: 20,   init: 0,    unit: "dB" ]];
+    input event float threshold    [[ min: -60, max: 0,    init: -10,  unit: "dB" ]];
+    input event float ratio        [[ min: 1,   max: 20,   init: 4,    unit: ":1" ]];
+    input event float attack       [[ min: 0.1, max: 100,  init: 10,   unit: "ms" ]];
+    input event float release      [[ min: 10,  max: 1000, init: 100,  unit: "ms" ]];
+    input event float outputGain   [[ min: -20, max: 20,   init: 0,    unit: "dB" ]];
+    input event float mix          [[ min: 0,   max: 100,  init: 100,  unit: "%" ]];
+    input event bool bypass        [[ init: false ]];
+
+    // Meter output endpoints
+    output event float inputLevel;
+    output event float outputLevel;
+    output event float gainReduction;
+
+    // Internal state
+    float currentInputGain = 1.0f;
+    float currentThreshold = 0.316f; // -10 dB in linear
+    float currentRatio = 4.0f;
+    float currentAttackCoeff = 0.0f;
+    float currentReleaseCoeff = 0.0f;
+    float currentOutputGain = 1.0f;
+    float currentMix = 1.0f;
+    bool currentBypass = false;
+
+    float envelope = 0.0f;
+    float gainSmoother = 1.0f;
+
+    // Meter state
+    float inputMeter = 0.0f;
+    float outputMeter = 0.0f;
+    float grMeter = 0.0f;
+    int meterCounter = 0;
+
+    // Convert dB to linear
+    float dbToLinear(float db)
+    {
+        return pow(10.0f, db / 20.0f);
+    }
+
+    // Convert linear to dB
+    float linearToDb(float linear)
+    {
+        return 20.0f * log10(max(linear, 0.000001f));
+    }
+
+    // Calculate time coefficient for envelope follower
+    float timeToCoeff(float timeMs, float sampleRate)
+    {
+        return exp(-1.0f / (timeMs * 0.001f * sampleRate));
+    }
+
+    // Event handlers for parameter changes
+    event inputGain(float v)
+    {
+        currentInputGain = dbToLinear(v);
+    }
+
+    event threshold(float v)
+    {
+        currentThreshold = dbToLinear(v);
+    }
+
+    event ratio(float v)
+    {
+        currentRatio = v;
+    }
+
+    event attack(float v)
+    {
+        currentAttackCoeff = timeToCoeff(v, processor.frequency);
+    }
+
+    event release(float v)
+    {
+        currentReleaseCoeff = timeToCoeff(v, processor.frequency);
+    }
+
+    event outputGain(float v)
+    {
+        currentOutputGain = dbToLinear(v);
+    }
+
+    event mix(float v)
+    {
+        currentMix = v / 100.0f;
+    }
+
+    event bypass(bool v)
+    {
+        currentBypass = v;
+    }
+
+    // Main processing function
+    void main()
+    {
+        // Initialize coefficients
+        currentAttackCoeff = timeToCoeff(10.0f, processor.frequency);
+        currentReleaseCoeff = timeToCoeff(100.0f, processor.frequency);
+
+        loop
+        {
+            // Get input sample
+            let input = audioIn;
+
+            // Apply bypass
+            if (currentBypass)
+            {
+                audioOut <- input;
+                advance();
+                continue;
+            }
+
+            // Apply input gain
+            let sample = input * currentInputGain;
+
+            // Envelope follower (peak detection)
+            let rectified = abs(sample);
+            if (rectified > envelope)
+                envelope = rectified + currentAttackCoeff * (envelope - rectified);
+            else
+                envelope = rectified + currentReleaseCoeff * (envelope - rectified);
+
+            // Calculate gain reduction
+            float gain = 1.0f;
+            if (envelope > currentThreshold)
+            {
+                let overshoot = envelope / currentThreshold;
+                gain = 1.0f / pow(overshoot, (currentRatio - 1.0f) / currentRatio);
+            }
+
+            // Smooth gain changes
+            gainSmoother = gain + 0.01f * (gainSmoother - gain);
+
+            // Apply compression
+            let compressed = sample * gainSmoother;
+
+            // Apply output gain
+            let gained = compressed * currentOutputGain;
+
+            // Mix (parallel compression)
+            let output = sample * (1.0f - currentMix) + gained * currentMix;
+
+            // Update meters (every 64 samples)
+            meterCounter++;
+            if (meterCounter >= 64)
+            {
+                meterCounter = 0;
+
+                inputMeter = max(inputMeter * 0.99f, abs(input));
+                outputMeter = max(outputMeter * 0.99f, abs(output));
+                grMeter = gainSmoother;
+
+                inputLevel <- linearToDb(inputMeter);
+                outputLevel <- linearToDb(outputMeter);
+                gainReduction <- linearToDb(1.0f / max(grMeter, 0.000001f));
+            }
+
+            // Output
+            audioOut <- output;
+            advance();
+        }
+    }
+}

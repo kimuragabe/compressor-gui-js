@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analog Compressor GUI Demo</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);
+      font-family: Arial, sans-serif;
+      color: #ccc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    h1 {
+      color: #00ff88;
+      margin-bottom: 10px;
+      text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+    }
+
+    .info {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      max-width: 900px;
+      border: 1px solid #333;
+    }
+
+    .info h3 {
+      margin-top: 0;
+      color: #00ff88;
+    }
+
+    .info ul {
+      margin: 10px 0;
+      padding-left: 20px;
+    }
+
+    .info li {
+      margin: 5px 0;
+    }
+
+    #compressor-container {
+      background: #000;
+      border-radius: 10px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+      padding: 10px;
+      margin-bottom: 20px;
+    }
+
+    .controls {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 20px;
+      border-radius: 8px;
+      max-width: 900px;
+      border: 1px solid #333;
+    }
+
+    .controls h3 {
+      margin-top: 0;
+      color: #00ff88;
+    }
+
+    .control-row {
+      display: flex;
+      gap: 20px;
+      margin: 15px 0;
+      align-items: center;
+    }
+
+    button {
+      background: linear-gradient(180deg, #3a3a3a 0%, #1a1a1a 100%);
+      color: #00ff88;
+      border: 2px solid #00ff88;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.2s;
+    }
+
+    button:hover {
+      background: linear-gradient(180deg, #4a4a4a 0%, #2a2a2a 100%);
+      box-shadow: 0 0 15px rgba(0, 255, 136, 0.5);
+    }
+
+    button:active {
+      transform: translateY(2px);
+    }
+
+    .console {
+      background: #000;
+      color: #00ff88;
+      font-family: 'Courier New', monospace;
+      padding: 15px;
+      border-radius: 5px;
+      max-height: 200px;
+      overflow-y: auto;
+      font-size: 12px;
+      border: 1px solid #00ff88;
+    }
+
+    .console-line {
+      margin: 2px 0;
+    }
+
+    .console-line.parameter {
+      color: #ffaa00;
+    }
+
+    code {
+      background: rgba(0, 255, 136, 0.1);
+      padding: 2px 6px;
+      border-radius: 3px;
+      color: #00ff88;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎛️ Analog Compressor GUI</h1>
+
+  <div class="info">
+    <h3>✨ Features</h3>
+    <ul>
+      <li><strong>Drag</strong> knobs vertically to adjust values</li>
+      <li><strong>Scroll</strong> mouse wheel over knobs for fine control</li>
+      <li><strong>Double-click</strong> knobs to reset to default</li>
+      <li><strong>Click</strong> the BYPASS button to toggle effect</li>
+      <li>Realistic VU meters with ballistics and peak hold</li>
+      <li>LED gain reduction meter</li>
+      <li>Full touch support for mobile devices</li>
+    </ul>
+  </div>
+
+  <div id="compressor-container"></div>
+
+  <div class="controls">
+    <h3>🎚️ Demo Controls</h3>
+
+    <div class="control-row">
+      <button onclick="simulateAudio()">▶️ Simulate Audio Levels</button>
+      <button onclick="stopSimulation()">⏹️ Stop Simulation</button>
+      <button onclick="resetAllParameters()">🔄 Reset All Parameters</button>
+    </div>
+
+    <div class="control-row">
+      <button onclick="presetGentle()">Preset: Gentle</button>
+      <button onclick="presetMedium()">Preset: Medium</button>
+      <button onclick="presetHeavy()">Preset: Heavy</button>
+      <button onclick="presetLimiter()">Preset: Limiter</button>
+    </div>
+
+    <h3>📊 Console Output</h3>
+    <div class="console" id="console">
+      <div class="console-line">Ready. Waiting for parameter changes...</div>
+    </div>
+  </div>
+
+  <script src="src/CompressorGUI.js"></script>
+  <script>
+    let compressor;
+    let simulationInterval = null;
+
+    // Initialize compressor
+    function init() {
+      compressor = new AnalogCompressor({
+        container: document.getElementById('compressor-container'),
+        width: 900,
+        height: 650,
+        onParameterChange: (param, value) => {
+          logToConsole(`Parameter changed: ${param} = ${formatValue(param, value)}`, 'parameter');
+        }
+      });
+
+      logToConsole('Compressor GUI initialized!');
+      logToConsole('Try dragging the knobs or scrolling over them.');
+    }
+
+    function formatValue(param, value) {
+      const params = compressor.parameters;
+      if (params[param]) {
+        const p = params[param];
+        if (p.unit === ':1') {
+          return `${value.toFixed(1)}:1`;
+        } else if (p.curve === 'log') {
+          return `${value.toFixed(1)}${p.unit}`;
+        } else {
+          return `${value >= 0 ? '+' : ''}${value.toFixed(1)}${p.unit}`;
+        }
+      }
+      return value;
+    }
+
+    function logToConsole(message, className = '') {
+      const consoleEl = document.getElementById('console');
+      const line = document.createElement('div');
+      line.className = 'console-line ' + className;
+      const time = new Date().toLocaleTimeString();
+      line.textContent = `[${time}] ${message}`;
+      consoleEl.appendChild(line);
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+
+      // Keep only last 50 lines
+      while (consoleEl.children.length > 50) {
+        consoleEl.removeChild(consoleEl.firstChild);
+      }
+    }
+
+    // Simulate audio levels
+    function simulateAudio() {
+      if (simulationInterval) {
+        stopSimulation();
+      }
+
+      logToConsole('Starting audio simulation...');
+
+      let phase = 0;
+      simulationInterval = setInterval(() => {
+        phase += 0.1;
+
+        // Simulate varying input levels
+        const inputLevel = -20 + Math.sin(phase) * 15 + Math.random() * 5;
+
+        // Calculate compression based on parameters
+        const threshold = compressor.getParameter('threshold');
+        const ratio = compressor.getParameter('ratio');
+        const outputGain = compressor.getParameter('outputGain');
+
+        let gainReduction = 0;
+        let outputLevel = inputLevel;
+
+        if (inputLevel > threshold) {
+          const overshoot = inputLevel - threshold;
+          gainReduction = overshoot * (1 - 1/ratio);
+          outputLevel = inputLevel - gainReduction + outputGain;
+        } else {
+          outputLevel = inputLevel + outputGain;
+        }
+
+        // Update meters
+        compressor.updateMeters({
+          inputLevel: inputLevel,
+          outputLevel: outputLevel,
+          gainReduction: gainReduction
+        });
+      }, 50); // 20Hz update rate
+    }
+
+    function stopSimulation() {
+      if (simulationInterval) {
+        clearInterval(simulationInterval);
+        simulationInterval = null;
+        logToConsole('Simulation stopped.');
+      }
+    }
+
+    function resetAllParameters() {
+      for (const paramName in compressor.parameters) {
+        const param = compressor.parameters[paramName];
+        compressor.setParameter(paramName, param.default);
+      }
+      logToConsole('All parameters reset to defaults.');
+    }
+
+    // Presets
+    function presetGentle() {
+      compressor.setParameter('threshold', -20);
+      compressor.setParameter('ratio', 2);
+      compressor.setParameter('attack', 10);
+      compressor.setParameter('release', 100);
+      compressor.setParameter('outputGain', 0);
+      compressor.setParameter('mix', 100);
+      logToConsole('Preset loaded: Gentle (2:1, slow attack)');
+    }
+
+    function presetMedium() {
+      compressor.setParameter('threshold', -15);
+      compressor.setParameter('ratio', 4);
+      compressor.setParameter('attack', 5);
+      compressor.setParameter('release', 80);
+      compressor.setParameter('outputGain', 3);
+      compressor.setParameter('mix', 100);
+      logToConsole('Preset loaded: Medium (4:1, medium attack)');
+    }
+
+    function presetHeavy() {
+      compressor.setParameter('threshold', -25);
+      compressor.setParameter('ratio', 8);
+      compressor.setParameter('attack', 1);
+      compressor.setParameter('release', 50);
+      compressor.setParameter('outputGain', 6);
+      compressor.setParameter('mix', 100);
+      logToConsole('Preset loaded: Heavy (8:1, fast attack)');
+    }
+
+    function presetLimiter() {
+      compressor.setParameter('threshold', -5);
+      compressor.setParameter('ratio', 20);
+      compressor.setParameter('attack', 0.1);
+      compressor.setParameter('release', 100);
+      compressor.setParameter('outputGain', 0);
+      compressor.setParameter('mix', 100);
+      logToConsole('Preset loaded: Limiter (20:1, very fast attack)');
+    }
+
+    // Initialize on load
+    window.addEventListener('load', init);
+
+    // Cleanup on unload
+    window.addEventListener('beforeunload', () => {
+      stopSimulation();
+      if (compressor) {
+        compressor.destroy();
+      }
+    });
+  </script>
+</body>
+</html>
